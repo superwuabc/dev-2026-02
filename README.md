@@ -1,126 +1,156 @@
-# dev-2026-02
+根据你的模板和项目实际情况，这是一个完整的 README.md：
 
-## 题目名称
+```markdown
+# 任务数据面板
 
-JavaScript API 交互与数据操作：在已有页面基础上完成任务面板功能
+## 项目简介
 
-## 这是一道什么题
+这是一个使用 JavaScript 完成 API 交互与数据渲染的任务面板页面。通过调用 REST API 实现任务的增删查改功能，支持任务的状态筛选和实时刷新。
 
-这道题主要考查：
+## 我完成的功能
 
-- JavaScript 基础语法
-- DOM 获取与修改
-- 事件绑定
-- API 请求
-- 接口数据渲染
-- 基础数据筛选
+- ✅ 获取任务列表
+- ✅ 渲染任务列表
+- ✅ 提交新任务
+- ✅ 按状态筛选任务
+- ✅ 刷新任务列表
+- ✅ 错误提示
 
-本题会提前提供：
+## 我的实现思路
 
-- 页面 HTML
-- 页面 CSS
-- API 文档
+### 1. 页面加载
 
-你需要做的事情主要是：
+我在页面加载后立即调用 `fetchTasks()` 函数请求任务列表接口 `GET /api/tasks`。使用 `async/await` 处理异步请求，将获取到的数据存储在全局变量 `allTasks` 中，并调用渲染函数显示在页面上。
 
-- 写 JavaScript
-- 调接口
-- 渲染数据
-- 提交数据
-- 实现简单筛选
-
----
-
-## 如果这是模板仓库，你应该怎么开始
-
-### 第一步：使用模板创建你自己的仓库
-在 GitHub 页面点击：
-
-- `Use this template`
-- 创建你自己的新仓库
-
-### 第二步：克隆到本地
-
-```bash
-git clone <你的仓库地址>
-cd <你的仓库名>
+```javascript
+// 初始化时自动获取数据
+function init() {
+  fetchTasks(); // 页面加载获取任务列表
+  // ... 绑定其他事件
+}
 ```
 
-### 第三步：重点修改 `scripts/main.js`
+### 2. 获取和渲染数据
 
-本题已经提供了基础页面，你主要需要完成：
+我把接口返回的数据渲染到了任务列表区域。每个任务显示为 `<li>` 元素，包含：
+- 任务标题
+- 负责人
+- 创建时间
+- 状态标签（带颜色区分）
 
-- `scripts/main.js`
+数据按创建时间倒序排列，最新任务显示在最前面。状态标签根据 `todo`、`doing`、`done` 分别显示为蓝色、橙色、绿色。
 
-如果你愿意，也可以在不破坏页面结构的前提下微调 HTML 或 CSS，但评分重点在 JavaScript。
+```javascript
+function renderTasks(tasks) {
+  // 清空列表
+  taskList.innerHTML = '';
+  
+  // 按时间倒序
+  const sortedTasks = [...tasks].sort((a, b) => {
+    return new Date(b.createdAt) - new Date(a.createdAt);
+  });
+  
+  // 循环创建 DOM 元素
+  sortedTasks.forEach(task => {
+    // 创建任务项并添加到列表
+  });
+}
+```
 
----
+### 3. 提交任务
 
-## 你的任务
+我在表单提交时获取输入内容，进行基础验证（标题和负责人不能为空），然后发送 POST 请求到 `/api/tasks`。请求成功后：
+- 显示成功提示
+- 清空表单
+- 重新获取并刷新任务列表
 
-你需要完成以下功能：
-
-### 1. 获取任务列表
-页面加载后，请调用 API 获取任务列表，并把数据渲染到页面中。
-
-### 2. 刷新任务列表
-点击“刷新任务”按钮时，需要重新请求接口并更新页面。
-
-### 3. 提交新任务
-表单提交时，需要把新任务发送给 API，并在成功后更新页面。
+```javascript
+async function submitTask(taskData) {
+  const response = await fetch(`${API_BASE_URL}/tasks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(taskData)
+  });
+  
+  if (result.success) {
+    taskForm.reset();  // 清空表单
+    await fetchTasks(); // 刷新列表
+  }
+}
+```
 
 ### 4. 状态筛选
-当用户切换筛选框时，需要按状态展示任务：
 
-- 全部
-- 待开始
-- 进行中
-- 已完成
+我通过下拉框 `change` 事件实现筛选功能。根据用户选择的筛选值（全部/待开始/进行中/已完成），使用 `filter()` 方法过滤 `allTasks` 数组，然后重新渲染列表。
 
-### 5. 错误提示
-当接口请求失败时，需要在页面上给出基础提示。
+```javascript
+function filterAndRender() {
+  const filterValue = statusFilter.value;
+  let filteredTasks = allTasks;
+  
+  if (filterValue !== 'all') {
+    filteredTasks = allTasks.filter(task => task.status === filterValue);
+  }
+  
+  renderTasks(filteredTasks);
+}
+```
 
----
+### 5. 刷新任务
 
-## API 文档
+点击"刷新任务"按钮时，重置筛选器为"全部"，重新调用 `fetchTasks()` 获取最新数据并更新页面。
 
-为了更贴近真实开发，这次不在仓库里放长篇接口说明，而是直接查看线上 API 文档：
+### 6. 错误提示
 
-- 文档地址：`https://api.yangyus8.top/apidoc/`
-- API 基础地址：`https://api.yangyus8.top/api`
+所有接口请求都使用 `try-catch` 包裹。当请求失败时：
+- 在网络错误或返回 `success: false` 时抛出异常
+- 捕获异常后在对应的消息区域显示红色错误提示
+- 错误信息包含具体的失败原因，便于用户理解
 
-你需要使用的接口会在文档中给出。
+```javascript
+try {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`请求失败`);
+  // ...
+} catch (error) {
+  showMessage(messageEl, `❌ 操作失败: ${error.message}`, true);
+}
+```
 
----
+## 技术要点
 
-## 提交要求
+- **DOM 操作**：使用 `getElementById` 获取元素，`createElement` 动态创建列表项
+- **事件绑定**：使用 `addEventListener` 绑定提交、点击、筛选事件
+- **异步请求**：使用 `async/await` 和 `fetch API` 处理接口调用
+- **数据处理**：数组的 `filter`、`sort` 方法实现筛选和排序
+- **错误处理**：完整的 `try-catch` 错误捕获和用户反馈
 
-你需要提交：
+## 遇到的挑战和解决
 
-1. 完整源码
-2. `README.md`
-3. 页面截图至少 1 张
+1. **时间格式化**：API 返回的是 ISO 格式时间，使用 `new Date()` 和字符串拼接转换为易读格式
+2. **状态筛选联动**：确保筛选时不影响原始数据，每次基于完整的 `allTasks` 进行过滤
+3. **内联样式**：由于不确定 CSS 文件是否完整，在 JS 中动态添加了基础样式确保显示效果
 
----
+## 页面截图
 
-## 评分与验收说明
+![任务面板截图](/assets/屏幕截图%202026-04-21%20175123.png)
 
-详细内容请查看：
+*截图展示了任务面板的主要功能：任务列表展示、新增任务表单、状态筛选功能*
 
-- [评分细则（面向 agent）](./docs/scoring.md)
-- [验收清单](./docs/checklist.md)
-- [学生 README 模板](./docs/student-readme-template.md)
+## 项目结构
 
----
+```
+├── index.html          # 页面结构
+├── styles/
+│   └── main.css        # 样式文件
+├── scripts/
+│   └── main.js         # 核心 JavaScript 逻辑
+└── README.md           # 项目说明文档
+```
 
-## 给候选人的说明
+## 如何运行
 
-这道题重点不是写很多代码，而是看你能不能把下面几件事做对：
+1. 克隆项目到本地
+2. 使用 Live Server 或其他 HTTP 服务器打开 `index.html`
+3. 确保网络可以访问 `https://api.yangyus8.top`
 
-- 正确获取 DOM
-- 正确绑定事件
-- 正确请求 API
-- 正确处理返回数据
-- 正确更新页面
-
-如果你之前没有真正写过接口交互，也没关系。你可以先做最基础版本，再慢慢补错误提示和筛选功能。
